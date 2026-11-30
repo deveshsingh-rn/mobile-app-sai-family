@@ -12,7 +12,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AutomationGuard } from '@/components/security/AutomationGuard';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { LoginRequiredSheet } from '@/components/auth/LoginRequiredSheet';
-import { hydrateGuestSession, startGuestSession, useGuestSession } from '@/services/guest-session';
+import { endGuestSession, hydrateGuestSession, startGuestSession, useGuestSession } from '@/services/guest-session';
 import { setMemberSignedIn } from '@/services/login-prompt';
 import AuthScreen from '@/screens/authscreen';
 import CommunityTermsScreen from '@/screens/community-terms-screen';
@@ -60,6 +60,7 @@ function AppLayoutContent() {
   const [showAuth, setShowAuth] = useState(true);
   const [acceptedCommunityTerms, setAcceptedCommunityTerms] = useState(false);
   const [showCreateAccount, setShowCreateAccount] = useState(false);
+  const [verifiedMobileNumber, setVerifiedMobileNumber] = useState<string | null>(null);
   const [showDevoteeProfile, setShowDevoteeProfile] = useState(false);
   // Guest mode: exploring without an account (feed, Reels, Ask Sai with a small allowance, Naam Jap).
   const guestSession = useGuestSession();
@@ -73,7 +74,9 @@ function AppLayoutContent() {
   // Member-only actions check this (services/login-prompt.ts → requireAccount).
   useEffect(() => {
     setMemberSignedIn(Boolean(devoteeAccount));
-  }, [devoteeAccount]);
+    // A complete account exists now: the guest session is no longer used.
+    if (devoteeAccount && guestSession.guestId) void endGuestSession();
+  }, [devoteeAccount, guestSession.guestId]);
 
   useEffect(() => {
     void initProductAnalytics();
@@ -291,6 +294,7 @@ function AppLayoutContent() {
   if (!devoteeAccount && !isGuest && showCreateAccount) {
     return (
       <CreateDevoteeAccountScreen
+        verifiedMobileNumber={verifiedMobileNumber}
         onBack={() => setShowCreateAccount(false)}
         onCreated={(account) => {
           trackProductEvent("Account Created", {
@@ -312,7 +316,10 @@ function AppLayoutContent() {
           await startGuestSession();
           void trackProductEvent("Guest Started");
         }}
-        onCreateAccount={() => setShowCreateAccount(true)}
+        onCreateAccount={(number) => {
+          setVerifiedMobileNumber(number ?? null);
+          setShowCreateAccount(true);
+        }}
       />
     );
   }

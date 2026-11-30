@@ -13,7 +13,7 @@ import { closeAuth, openAuth, useLoginPrompt } from "@/services/login-prompt";
  * so the devotee is back on the same screen, now signed in.
  */
 export function AuthModal() {
-  const { authMode } = useLoginPrompt();
+  const { authMode, verifiedMobileNumber } = useLoginPrompt();
 
   return (
     <Modal animationType="slide" onRequestClose={closeAuth} presentationStyle="fullScreen" visible={authMode !== null}>
@@ -21,6 +21,7 @@ export function AuthModal() {
       <SafeAreaProvider>
         {authMode === "create" ? (
           <CreateDevoteeAccountScreen
+            verifiedMobileNumber={verifiedMobileNumber}
             onBack={() => openAuth("login")}
             onCreated={(account) => {
               void trackProductEvent("Account Created", { from_guest: true, has_profile_image: Boolean(account.profileImageUrl) });
@@ -32,7 +33,7 @@ export function AuthModal() {
             guestLabel="Continue without logging in"
             onContinue={closeAuth}
             onContinueAsGuest={closeAuth}
-            onCreateAccount={() => openAuth("create")}
+            onCreateAccount={(number) => openAuth("create", number)}
           />
         )}
       </SafeAreaProvider>

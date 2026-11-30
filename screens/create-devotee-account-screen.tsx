@@ -221,7 +221,21 @@ const FIELD_GROUPS: FieldGroup[] = [
 type CreateDevoteeAccountScreenProps = {
   onBack: () => void;
   onCreated: (account: DevoteeAccount) => void;
+  /**
+   * E.164 number already verified at sign in (OTP or PIN) whose account is not complete yet
+   * (BUG-005). The mobile step is shown as done and locked; the rest of the form is required.
+   */
+  verifiedMobileNumber?: string | null;
 };
+
+/** Splits "+919876543210" into the matching country (longest dial code) and the national number. */
+function splitVerifiedMobile(e164: string | null | undefined) {
+  if (!e164?.startsWith("+")) return null;
+  const country = [...COUNTRIES]
+    .sort((a, b) => b.dialCode.length - a.dialCode.length)
+    .find((item) => e164.startsWith(item.dialCode));
+  return country ? { country, national: e164.slice(country.dialCode.length) } : null;
+}
 
 function CountryPickerModal({
   visible,
@@ -345,24 +359,28 @@ function CountryPickerModal({
 export default function CreateDevoteeAccountScreen({
   onBack,
   onCreated,
+  verifiedMobileNumber,
 }: CreateDevoteeAccountScreenProps) {
+  const verifiedMobile = splitVerifiedMobile(verifiedMobileNumber);
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
   const account = useAppSelector(selectDevoteeAccount);
   const error = useAppSelector(selectDevoteeAccountError);
   const isSubmitting = useAppSelector(selectIsCreatingDevoteeAccount);
 
-  const [form, setForm] = useState<DevoteeAccountForm>(INITIAL_FORM);
+  const [form, setForm] = useState<DevoteeAccountForm>(
+    verifiedMobile ? { ...INITIAL_FORM, mobileNumber: verifiedMobile.national } : INITIAL_FORM
+  );
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [selectedCountry, setSelectedCountry] =
-    useState<Country>(DEFAULT_COUNTRY);
+    useState<Country>(verifiedMobile?.country ?? DEFAULT_COUNTRY);
   const [showCountryPicker, setShowCountryPicker] = useState(false);
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [mobilePin, setMobilePin] = useState("");
   const [confirmMobilePin, setConfirmMobilePin] = useState("");
   const [pinMode, setPinMode] = useState<"login" | "setup">("setup");
-  const [mobileVerified, setMobileVerified] = useState(false);
+  const [mobileVerified, setMobileVerified] = useState(Boolean(verifiedMobile));
   const [isVerifyingMobile, setIsVerifyingMobile] = useState(false);
   const sanitizedMobileNumber = form.mobileNumber.replace(/\D/g, "");
   const fullMobileNumber = `${selectedCountry.dialCode}${sanitizedMobileNumber}`;

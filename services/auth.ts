@@ -123,8 +123,9 @@ export async function saveAuthSession(session: AuthSession) {
     JSON.stringify(session)
   );
 
-  // A member is signed in now: the guest session (if any) has been claimed and is no longer used.
-  if (session.tokens?.accessToken) await endGuestSession();
+  // A complete member is signed in: the guest session (if any) was claimed and is no longer used.
+  // An incomplete account (no Devotee ID yet) keeps it until Create Account finishes (BUG-005).
+  if (session.tokens?.accessToken && session.user?.memberId) await endGuestSession();
 }
 
 export async function getSavedAuthSession() {

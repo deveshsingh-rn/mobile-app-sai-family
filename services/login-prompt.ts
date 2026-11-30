@@ -13,9 +13,9 @@ import type { AccountAction } from "@/utils/login-prompt";
  */
 
 export type AuthMode = "login" | "create";
-type State = { promptAction: AccountAction | null; authMode: AuthMode | null };
+type State = { promptAction: AccountAction | null; authMode: AuthMode | null; verifiedMobileNumber?: string | null };
 
-let state: State = { promptAction: null, authMode: null };
+let state: State = { promptAction: null, authMode: null, verifiedMobileNumber: null };
 /** Kept in sync by the root layout: true when a member account is signed in. */
 let memberSignedIn = false;
 const listeners = new Set<() => void>();
@@ -47,8 +47,8 @@ export function requireAccount(action: AccountAction = "default") {
 
 export const dismissLoginPrompt = () => set({ promptAction: null });
 
-export function openAuth(mode: AuthMode) {
-  set({ authMode: mode, promptAction: null });
+export function openAuth(mode: AuthMode, verifiedMobileNumber?: string) {
+  set({ authMode: mode, promptAction: null, verifiedMobileNumber: verifiedMobileNumber ?? null });
 }
 
 export const closeAuth = () => set({ authMode: null });

@@ -73,7 +73,8 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
    ═══════════════════════════════════════════════════════════ */
 type AuthScreenProps = {
   onContinue: () => void;
-  onCreateAccount: () => void;
+  /** Opens Create Account; with a number, that number is already verified (BUG-005). */
+  onCreateAccount: (verifiedMobileNumber?: string) => void;
   /**
    * Guest mode. On the first screen: start exploring without an account. Inside the login sheet
    * opened by a guest: go back to what they were doing. Hidden when not given.
@@ -590,6 +591,13 @@ export default function AuthScreen({
     if (!user?.id) {
       throw new Error("Login succeeded, but user profile was not returned.");
     }
+    // BUG-005: a number with no completed account (no Devotee ID) must finish Create Account
+    // first: name, email, address. The session is kept, so the form saves to this account.
+    if (!user.memberId) {
+      Alert.alert("Complete your account", "Your mobile number is verified. Please add your details to finish creating your Sai Family account.");
+      onCreateAccount(user.mobileNumber || fullMobileNumber);
+      return;
+    }
     await saveDevoteeAccount(authUserToDevoteeAccount(user));
     dispatch(loadSavedDevoteeAccountRequest());
     onContinue();
@@ -1088,7 +1096,7 @@ export default function AuthScreen({
         </Pressable>
 
         <Pressable
-          onPress={onCreateAccount}
+          onPress={() => onCreateAccount()}
           style={({ pressed }) => [
             styles.secondaryButton,
             pressed && styles.buttonPressed,

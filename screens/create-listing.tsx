@@ -56,11 +56,22 @@ import type {
   DirectoryUploadMediaPayload,
 } from '@/store/directory/types';
 import { validateDirectoryListingPayload } from '@/store/directory/validation';
+import { Asset } from 'expo-asset';
 
 const steps = ['Details', 'Preview'];
-const DEFAULT_LISTING_IMAGE = Image.resolveAssetSource(
-  require('../assets/images/devesh.png')
-);
+const DEFAULT_LISTING_IMAGE_MODULE = require('../assets/images/devesh.png');
+const DEFAULT_LISTING_IMAGE = Image.resolveAssetSource(DEFAULT_LISTING_IMAGE_MODULE);
+
+/**
+ * BUG-012: in a release build a bundled image has no file path (it is an app resource), so
+ * uploading `resolveAssetSource().uri` failed with "Network Error". expo-asset copies it to a real
+ * file first.
+ */
+async function defaultListingImageFile() {
+  const asset = Asset.fromModule(DEFAULT_LISTING_IMAGE_MODULE);
+  await asset.downloadAsync();
+  return asset.localUri ?? asset.uri;
+}
 
 const theme = {
   accent: '#7C2D12',
@@ -607,7 +618,7 @@ const CreateListingScreen = () => {
       return;
     }
 
-    submitListing();
+    void submitListing();
   };
 
   const prevStep = () => {
@@ -759,6 +770,14 @@ const CreateListingScreen = () => {
       );
       setSubmitObservedBusy(false);
       setSubmitStartedAt(null);
+    } else {
+      // BUG-012: the error used to appear only at the bottom of the review page.
+      Alert.alert(
+        isEditMode ? 'Could not save changes' : 'Could not submit listing',
+        typeof error === 'string' ? error : 'Please check your connection and try again.'
+      );
+      setSubmitObservedBusy(false);
+      setSubmitStartedAt(null);
     }
   }, [
     creating,
@@ -770,7 +789,7 @@ const CreateListingScreen = () => {
     uploadingMedia,
   ]);
 
-  const submitListing = () => {
+  const submitListing = async () => {
     const payload = toPayload() as DirectoryCreateListingPayload;
     const stepErrors = getStepErrors(steps.length);
 
@@ -808,9 +827,9 @@ const CreateListingScreen = () => {
         : [
             {
               mimeType: 'image/png',
-              name: 'devesh.png',
+              name: 'sai-family-listing.png',
               type: 'image/png',
-              uri: DEFAULT_LISTING_IMAGE.uri,
+              uri: await defaultListingImageFile().catch(() => DEFAULT_LISTING_IMAGE.uri),
             },
           ];
 
