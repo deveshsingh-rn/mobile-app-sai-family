@@ -36,7 +36,7 @@ export default function SaiBabaSplashScreen({ onFinish }: SaiBabaSplashScreenPro
 
     // auto-dismiss after the welcome moment
     if (onFinish) {
-      const t = setTimeout(onFinish, 3000);
+      const t = setTimeout(onFinish, 13000);
       return () => {
         clearTimeout(t);
       };
@@ -57,9 +57,9 @@ function SaiBabaSplashScreenContent({ contentOpacity, imageScale }: SaiBabaSplas
   return (
     <SafeAreaView style={styles.splashWelcomeRoot}>
       <Animated.View style={[styles.splashWelcomeHeader, { opacity: contentOpacity }]}>
-        <View style={styles.splashWelcomeKicker}>
-          <Text style={styles.splashWelcomeKickerText}>OM SAI RAM</Text>
-        </View>
+        {/* <View style={styles.splashWelcomeKicker}> */}
+          {/* <Text style={styles.splashWelcomeKickerText}>OM SAI RAM</Text> */}
+        {/* </View> */}
         <Text style={styles.splashWelcomeTitle}>Sai Ki Family</Text>
       </Animated.View>
       <Animated.View style={[styles.splashWelcomeFooter, { opacity: contentOpacity }]}>
@@ -153,8 +153,8 @@ const styles = StyleSheet.create({
   },
   splashWelcomeTagline: {
     color: "#9A3412",
-    fontSize: 18,
-    fontWeight: "600",
+    fontSize: 24,
+    fontWeight: "700",
     lineHeight: 24,
     marginTop: 8,
     maxWidth: 330,
