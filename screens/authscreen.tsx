@@ -878,7 +878,7 @@ export default function AuthScreen({
                     keyboardType="phone-pad"
                     maxLength={15}
                     onChangeText={setPhoneNumber}
-                    placeholder="9696340330"
+                    placeholder="0000000000"
                     returnKeyType="done"
                     placeholderTextColor={C.inkTertiary}
                     style={styles.phoneInput}
