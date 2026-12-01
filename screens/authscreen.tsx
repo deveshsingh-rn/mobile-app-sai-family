@@ -591,13 +591,6 @@ export default function AuthScreen({
     if (!user?.id) {
       throw new Error("Login succeeded, but user profile was not returned.");
     }
-    // BUG-005: a number with no completed account (no Devotee ID) must finish Create Account
-    // first: name, email, address. The session is kept, so the form saves to this account.
-    if (!user.memberId) {
-      Alert.alert("Complete your account", "Your mobile number is verified. Please add your details to finish creating your Sai Family account.");
-      onCreateAccount(user.mobileNumber || fullMobileNumber);
-      return;
-    }
     await saveDevoteeAccount(authUserToDevoteeAccount(user));
     dispatch(loadSavedDevoteeAccountRequest());
     onContinue();

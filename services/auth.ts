@@ -99,7 +99,7 @@ export function authUserToDevoteeAccount(user: any): DevoteeAccount {
       [profile.city, profile.state, profile.country]
         .filter(Boolean)
         .join(", ") || user?.location || "",
-    memberId: user?.memberId || user?.id || "",
+    memberId: user?.memberId || "",
     mobileNumber: user?.mobileNumber || "",
     name: user?.name || profile.name || "Sai Devotee",
     occupation: profile.occupation || user?.occupation || "",
@@ -123,9 +123,8 @@ export async function saveAuthSession(session: AuthSession) {
     JSON.stringify(session)
   );
 
-  // A complete member is signed in: the guest session (if any) was claimed and is no longer used.
-  // An incomplete account (no Devotee ID yet) keeps it until Create Account finishes (BUG-005).
-  if (session.tokens?.accessToken && session.user?.memberId) await endGuestSession();
+  // Verified sign-in replaces guest access, even before optional profile completion.
+  if (session.tokens?.accessToken && session.user?.id) await endGuestSession();
 }
 
 export async function getSavedAuthSession() {

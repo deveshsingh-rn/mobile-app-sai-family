@@ -444,10 +444,10 @@ export default function CreateDevoteeAccountScreen({
   };
 
   useEffect(() => {
-    if (hasSubmitted && account) {
+    if (hasSubmitted && account?.memberId && !isSubmitting) {
       onCreated(account);
     }
-  }, [account, hasSubmitted, onCreated]);
+  }, [account, hasSubmitted, isSubmitting, onCreated]);
 
   useEffect(() => {
     if (error) {

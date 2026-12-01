@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import {
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -35,6 +36,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MorningSaiAlarmCard } from "@/components/profile/MorningSaiAlarmCard";
 import { EXPERIENCE_THEME } from "@/constants/experience-theme";
+import CreateDevoteeAccountScreen from "@/screens/create-devotee-account-screen";
 
 type DetailRowProps = {
   label: string;
@@ -53,6 +55,7 @@ type SettingRowProps = {
 
 function ProfileScreen() {
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [showCompleteProfile, setShowCompleteProfile] = useState(false);
   const dispatch = useAppDispatch();
   const account = useAppSelector(selectDevoteeAccount);
   const accountAny = account as any;
@@ -200,7 +203,7 @@ function ProfileScreen() {
               </View>
             </View>
             <Text style={styles.memberId}>
-              {account?.memberId || "Create Account to Get Your ID"}
+              {account?.memberId || "Complete profile to get your Devotee ID"}
             </Text>
             <Text numberOfLines={1} style={styles.location}>
               {account?.location ||
@@ -224,6 +227,15 @@ function ProfileScreen() {
       {/* 2026-11-16 (Devesh): "Settings" and "My Details" tabs merged into one page. */}
       <View style={styles.section}>
           <Text style={styles.sectionLabel}>Personal information</Text>
+          {!account?.memberId && account?.mobileNumber ? (
+            <SettingRow
+              description="Add your details whenever you are ready to get your Devotee ID."
+              hideComingSoon
+              icon={<ChevronRight color={EXPERIENCE_THEME.heading} size={22} />}
+              onPress={() => setShowCompleteProfile(true)}
+              title="Complete profile"
+            />
+          ) : null}
           <View style={styles.detailCard}>
             <DetailRow label="Mobile" value={account?.mobileNumber} />
             <DetailRow label="Email" value={account?.email} />
@@ -463,6 +475,20 @@ function ProfileScreen() {
           />
       </View>
     </ScrollView>
+    <Modal
+      animationType="slide"
+      onRequestClose={() => setShowCompleteProfile(false)}
+      presentationStyle="fullScreen"
+      visible={showCompleteProfile}
+    >
+      {showCompleteProfile ? (
+        <CreateDevoteeAccountScreen
+          onBack={() => setShowCompleteProfile(false)}
+          onCreated={() => setShowCompleteProfile(false)}
+          verifiedMobileNumber={account?.mobileNumber}
+        />
+      ) : null}
+    </Modal>
     </SafeAreaView>
   );
 }

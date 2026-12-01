@@ -74,7 +74,7 @@ function AppLayoutContent() {
   // Member-only actions check this (services/login-prompt.ts → requireAccount).
   useEffect(() => {
     setMemberSignedIn(Boolean(devoteeAccount));
-    // A complete account exists now: the guest session is no longer used.
+    // A signed-in account replaces guest access; profile details remain optional.
     if (devoteeAccount && guestSession.guestId) void endGuestSession();
   }, [devoteeAccount, guestSession.guestId]);
 
