@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -558,6 +558,8 @@ export default function AuthScreen({
 
   const [mobileOtp, setMobileOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+  const [otpDestination, setOtpDestination] = useState<string | null>(null);
+  const otpRequestVersion = useRef(0);
   const [mobilePin, setMobilePin] = useState("");
   const [confirmMobilePin, setConfirmMobilePin] = useState("");
   const [pinMode, setPinMode] = useState<"login" | "setup">("login");
@@ -597,21 +599,27 @@ export default function AuthScreen({
   };
 
   const handleSendOtp = async () => {
+    if (isSubmitting) return;
     if (!sanitizedPhoneNumber) {
       Alert.alert("Mobile required", "Please enter your mobile number.");
       return;
     }
+    const requestVersion = ++otpRequestVersion.current;
     try {
       setIsSubmitting(true);
       await sendUserMobileOtp(fullMobileNumber);
+      // Ignore a response if the number/country changed while the request was pending.
+      if (requestVersion !== otpRequestVersion.current) return;
       trackProductEvent("OTP Requested", {
         auth_step: "otp_requested",
         country_code: selectedCountry.code,
         method: "mobile_otp",
       });
+      setOtpDestination(fullMobileNumber);
       setOtpSent(true);
       Alert.alert("OTP sent", "Please enter the OTP sent to your mobile.");
     } catch (error) {
+      if (requestVersion !== otpRequestVersion.current) return;
       Alert.alert(
         "OTP failed",
         error instanceof Error ? error.message : "Unable to send OTP."
@@ -712,12 +720,24 @@ export default function AuthScreen({
   };
 
   const handleCountrySelect = (country: Country) => {
+    otpRequestVersion.current += 1;
     setSelectedCountry(country);
     setOtpSent(false);
+    setOtpDestination(null);
     setMobileOtp("");
     setMobilePin("");
     setConfirmMobilePin("");
     setPinMode("login");
+  };
+
+  const handlePhoneNumberChange = (value: string) => {
+    otpRequestVersion.current += 1;
+    setPhoneNumber(value);
+    setOtpSent(false);
+    setOtpDestination(null);
+    setMobileOtp("");
+    setMobilePin("");
+    setConfirmMobilePin("");
   };
 
   const handleEmailLogin = async () => {
@@ -855,6 +875,7 @@ export default function AuthScreen({
                 {/* Joined phone input: country pill + divider + national number */}
                 <View style={styles.phoneInputWrap}>
                   <Pressable
+                    disabled={isSubmitting && otpSent}
                     onPress={() => setShowCountryPicker(true)}
                     style={({ pressed }) => [
                       styles.countryPill,
@@ -875,9 +896,10 @@ export default function AuthScreen({
                   <View style={styles.phoneDivider} />
 
                   <TextInput
+                    editable={!isSubmitting || !otpSent}
                     keyboardType="phone-pad"
                     maxLength={15}
-                    onChangeText={setPhoneNumber}
+                    onChangeText={handlePhoneNumberChange}
                     placeholder="0000000000"
                     returnKeyType="done"
                     placeholderTextColor={C.inkTertiary}
@@ -976,7 +998,7 @@ export default function AuthScreen({
               <Text style={styles.helperText}>
                 {isIndiaMobile
                   ? otpSent
-                    ? `We sent a code to ${selectedCountry.dialCode} ${phoneNumber}. Enter it above to continue.`
+                    ? `We sent a code to ${otpDestination}. Enter it above to continue.`
                     : "We'll send a one-time password to confirm your Indian mobile number."
                   : pinMode === "setup"
                     ? "Non-India numbers use a private 6 digit PIN instead of OTP."
